@@ -1027,6 +1027,52 @@ requestAnimationFrame(loop);
   }
   resizeFx();
   window.addEventListener("resize", resizeFx);
+  function trackPointer(e) {
+    var pt = (e.touches && e.touches.length) ? e.touches[0] : e;
+    if (pt && typeof pt.clientX === "number") {
+      pointer.x = pt.clientX;
+      pointer.y = pt.clientY;
+    }
+  }
+  window.addEventListener("mousemove", trackPointer, { passive: true });
+  window.addEventListener("touchmove", trackPointer, { passive: true });
+  window.addEventListener("touchstart", trackPointer, { passive: true });
 
+  function loop(now) {
+    fctx.clearRect(0, 0, fx.width, fx.height);
+    var ship = getActiveShip();
+
+    if (ship.streams > 1 && !modal.classList.contains("open") && now - lastShot >= ship.rateMs) {
+      lastShot = now;
+      var half = (ship.streams - 1) / 2;
+      for (var i = 0; i < ship.streams; i++) {
+        var offset = i - half;
+        bolts.push({
+          x: pointer.x + offset * 14,
+          y: pointer.y - 24,
+          vx: offset * 0.8,
+          vy: -11,
+          color: ship.color
+        });
+      }
+    }
+
+    for (var j = bolts.length - 1; j >= 0; j--) {
+      var b = bolts[j];
+      b.x += b.vx;
+      b.y += b.vy;
+      if (b.y < -30) {
+        bolts.splice(j, 1);
+        continue;
+      }
+      fctx.fillStyle = b.color;
+      fctx.fillRect(b.x - 2, b.y - 10, 4, 16);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
 
 </html>
